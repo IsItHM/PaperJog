@@ -1,0 +1,147 @@
+# PaperScraper — example configuration (flood / remote-sensing topic).
+# Copy this to config.yaml and edit for your own topic. Everything topic-
+# specific lives here; the code never hardcodes a subject, sheet, or venue.
+#
+# Path fields (quartile.scimago_csv, memory.*) may be relative — they resolve
+# against THIS file's directory, so the repo is portable.
+
+project:
+  name: PaperScraper-FloodRS
+
+# Polite-pool contact email (OpenAlex/Crossref give better rate limits with it).
+contact_email: research@example.com
+
+sources:
+  openalex:
+    enabled: true
+    base_url: https://api.openalex.org/works
+    per_page: 25
+    fail_fast: true          # OpenAlex sometimes stalls; don't blow the budget
+    timeout_seconds: 20
+    max_retries: 2
+  crossref:
+    enabled: true
+    base_url: https://api.crossref.org/works
+    rows: 5
+  semantic_scholar:
+    enabled: true
+    base_url: https://api.semanticscholar.org/graph/v1/paper/search
+    fields: title,year,venue,externalIds,openAccessPdf,citationCount
+    api_key: null            # set here or via S2_API_KEY env for reliability
+    fail_fast: true
+    timeout_seconds: 15
+    max_retries: 2
+  arxiv:
+    enabled: false
+
+http:
+  timeout_seconds: 20
+  max_retries: 4
+  backoff_base_seconds: 2
+  backoff_max_seconds: 30
+  polite_delay_seconds: 1.0
+
+run:
+  per_query_pause_seconds: 2.0
+  per_theme_pause_seconds: 8.0
+  empty_retry_cooldown_seconds: 20.0
+  empty_retry_attempts: 1
+
+verification:
+  title_match_threshold: 88        # rapidfuzz token_set_ratio to merge papers
+  min_sources_confirmed: 2         # cross-source agreement to CONFIRM
+  require_resolvable_id: true      # must have doi/openalex/arxiv id
+  single_source_doi_confirms: true # accept single-source if DOI resolves
+
+quartile:
+  scimago_csv: ../data/scimago_sjr.csv
+  venue_match_threshold: 90
+  accept_quartiles: [Q1]           # what the quality bar accepts
+
+# ---- Auto-curation (replaces the manual shortlist gate) --------------------
+# A confirmed paper is PUBLISHED only if it passes every rule below.
+curation:
+  accept_quartiles: [Q1]           # overrides quartile.accept_quartiles if set
+  min_year: null                   # e.g. 2015 to require recency
+  min_citations: null              # e.g. 5 to require some impact
+  # Relevance: title/venue must contain >= min_relevance_hits of these terms.
+  # Leave the list empty to disable relevance filtering entirely.
+  min_relevance_hits: 1
+  relevance_keywords:
+    - flood
+    - inundation
+    - sar
+    - sentinel
+    - remote sensing
+    - satellite
+    - segmentation
+    - water
+    - hydrolog
+    - uav
+    - nowcast
+    - precipitation
+    - earth observation
+    - land cover
+    - delta
+  # Off-topic drop: Q1-by-journal but irrelevant. Any match rejects the paper.
+  offtopic_keywords:
+    - parkinson
+    - alzheimer
+    - plant disease
+    - hiv
+    - insurance fraud
+    - cryo-electron
+    - beta-sheet
+    - corn grain yield
+    - leaf area index
+    - limestone
+    - salt dome
+    - travel-time tomography
+    - mmwave radar
+    - hydrocarbon
+    - crater detection
+    - tianwen
+    - intertidal sediment grain
+    - snow avalanche
+    - spartina
+  sort: citations                  # 'citations' or 'year'
+  max_papers: null                 # cap the published set, or null for no cap
+
+# ---- Publishing target ------------------------------------------------------
+publish:
+  # Google Sheet id + worksheet. Leave sheet_id null to run publish as dry-run.
+  sheet_id: null
+  worksheet: Sheet1
+  # OAuth Desktop client credentials.json. null -> gspread's default location
+  # (~/.config/gspread/credentials.json). Token cached beside it for silent reuse.
+  oauth_creds: null
+  # Column layout: field name per column, or "" for an intentionally blank one.
+  # Fields: title | quartile | year | link | venue | cited_by | doi
+  columns: [title, quartile, "", "", "", year, link]
+
+memory:
+  db: ../memory/papers.db
+  bibliography_md: ../memory/bibliography.md
+  events_jsonl: ../memory/events.jsonl
+
+# ---- Search themes: each theme = a label + a list of search queries ---------
+themes:
+  datasets:
+    label: "Downloadable flood/RS benchmark datasets"
+    queries:
+      - "Sen1Floods11 Sentinel-1 flood benchmark dataset deep learning"
+      - "MMFlood multimodal flood delineation dataset satellite"
+      - "WorldFloods global flood segmentation dataset machine learning"
+      - "SEN12MS Sentinel-1 Sentinel-2 multimodal dataset data fusion"
+  segmentation:
+    label: "SAR/optical flood-extent segmentation"
+    queries:
+      - "Sentinel-1 SAR flood mapping deep learning U-Net segmentation"
+      - "flood inundation mapping Sentinel-1 Sentinel-2 deep learning"
+      - "transformer attention SAR flood water segmentation"
+  forecasting:
+    label: "Nowcasting / forecasting / spatiotemporal prediction"
+    queries:
+      - "skilful precipitation nowcasting deep generative model radar"
+      - "GraphCast learned medium-range global weather forecasting"
+      - "global prediction extreme floods ungauged watersheds deep learning"

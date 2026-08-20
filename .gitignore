@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# PaperScraper runtime state (regenerated; not committed)
+memory/papers.db
+memory/events.jsonl
+memory/bibliography.md
+output/
+
+# Generated reports (keep the dir via .gitkeep)
+output/*
+!output/.gitkeep
+
+# Local config with secrets (sheet ids, emails)
+config.yaml
+
+# Credentials / secrets — NEVER commit (case-insensitive variants included)
+credentials.json
+Credentials.json
+authorized_user.json
+*service_account*.json
+*service-account*.json
+client_secret*.json
+token.json
+*.pem
+*.key
+.env
+.env.*
+# any user-supplied config (may carry sheet ids / emails / keys)
+config.*.yaml
+configs/*.local.yaml
